@@ -10,7 +10,7 @@ import org.json.JSONObject
 import yenru0.yrkaier.nue.namu.Strings
 
 fun openConnection(provider: Provider, path: String): HttpURLConnection =
-    (URL(provider.baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
+    (URL(provider.address.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
         connectTimeout = 20_000
         readTimeout = 180_000
         instanceFollowRedirects = false // 키를 다른 서버로 보내지 않는다

@@ -7,6 +7,11 @@ enum class ApiKind(val label: String) { ANTHROPIC("Claude"), OPENAI(Strings.open
 
 data class Provider(val name: String, val kind: ApiKind, val baseUrl: String, val key: String = "") {
     val needsKey get() = kind == ApiKind.ANTHROPIC && key.isEmpty()
+    val address get() = if (kind == ApiKind.OPENAI && GEMINI in baseUrl) "https://$GEMINI/v1beta/openai" else baseUrl
+
+    private companion object {
+        const val GEMINI = "generativelanguage.googleapis.com"
+    }
 }
 
 data class Preset(val provider: String, val model: String) {

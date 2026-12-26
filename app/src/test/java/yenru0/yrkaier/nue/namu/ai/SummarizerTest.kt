@@ -181,6 +181,23 @@ class SummarizerTest {
         assertTrue(requests[1].contains("새 소식") && requests[1].contains("\"tool_call_id\":\"c1\"") && requests[1].contains("\"reasoning_content\":\"흠\""))
     }
 
+    @Test fun returnsGeminiSignature() = withSearch(
+        reply(
+            chunk("""{"tool_calls":[{"index":0,"id":"a","type":"function","extra_content":{"google":{"thought_signature":"SIG"}},"function":{"name":"web_search","arguments":"{\"query\":\"가\"}"}}]}""") +
+                chunk("""{"tool_calls":[{"index":0,"id":"b","type":"function","function":{"name":"web_search","arguments":"{\"query\":\"나\"}"}}]}""", "\"tool_calls\""),
+        ),
+        reply(chunk("""{"content":"끝"}""", "\"stop\"")),
+    ) { events, _, requests ->
+        assertEquals(listOf("가", "나"), events.filterIsInstance<SummaryEvent.Searching>().map { it.query })
+        assertTrue(requests[1].contains("\"thought_signature\":\"SIG\"") && requests[1].contains("\"tool_call_id\":\"b\""))
+    }
+
+    @Test fun fixesGeminiAddress() {
+        for (path in listOf("", "/v1beta", "/v1", "/v1beta/openai/")) {
+            assertEquals("https://generativelanguage.googleapis.com/v1beta/openai", Provider("g", ApiKind.OPENAI, "https://generativelanguage.googleapis.com$path").address)
+        }
+    }
+
     @Test fun fallsBackWithoutToolSupport() = withSearch(
         reply("""{"error":{"message":"No endpoints found that support tool use"}}""", 404),
         reply(chunk("""{"content":"커널이다."}""", "\"stop\"")),

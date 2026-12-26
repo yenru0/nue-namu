@@ -1,7 +1,6 @@
 package yenru0.yrkaier.nue.namu.ai
 
 import java.io.IOException
-import java.util.TreeMap
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -48,9 +47,10 @@ internal class OpenAiClient(private val provider: Provider, private val model: S
                 output += turn.output
                 if (tool == null || turn.calls.isEmpty() || tool.exhausted) break
 
-                history += message("assistant", turn.text.toString()).put("tool_calls", JSONArray(turn.calls.map {
+                history += message("assistant", turn.text.toString()).apply { if (turn.text.isEmpty()) put("content", JSONObject.NULL) }.put("tool_calls", JSONArray(turn.calls.map {
                     JSONObject().put("id", it.id).put("type", "function")
                         .put("function", JSONObject().put("name", it.name).put("arguments", it.arguments.toString()))
+                        .putOpt("extra_content", it.extra) // Gemini는 서명을 돌려받지 못하면 거절한다
                 })).apply { if (turn.reasoning.isNotEmpty()) put("reasoning_content", turn.reasoning.toString()) } // DeepSeek은 돌려받지 못하면 거절한다
                 text = keptCards(text)
                 for (call in turn.calls) {
@@ -110,15 +110,14 @@ internal class OpenAiClient(private val provider: Provider, private val model: S
         }
     }
 
-    private class Call(var id: String = "", var name: String = "", val arguments: StringBuilder = StringBuilder())
+    private class Call(val index: Int, var id: String, var name: String = "", val arguments: StringBuilder = StringBuilder(), var extra: JSONObject? = null)
 
     private class Delta(val text: String, val unseen: String)
 
     private class Turn {
         val text = StringBuilder()
         val reasoning = StringBuilder()
-        private val parts = TreeMap<Int, Call>()
-        val calls get() = parts.values
+        val calls = ArrayList<Call>()
         var finish: String? = null
         var input = 0L
         var output = 0L
@@ -139,8 +138,11 @@ internal class OpenAiClient(private val provider: Provider, private val model: S
             val received = StringBuilder()
             for (i in 0 until (pieces?.length() ?: 0)) {
                 val piece = pieces!!.getJSONObject(i)
-                val call = parts.getOrPut(piece.optInt("index", i)) { Call() }
-                piece.string("id")?.let { if (it.isNotEmpty()) call.id = it }
+                val index = piece.optInt("index", i)
+                val id = piece.string("id").orEmpty()
+                val call = calls.lastOrNull { it.index == index && (id.isEmpty() || it.id.isEmpty() || it.id == id) } ?: Call(index, id).also(calls::add)
+                if (id.isNotEmpty()) call.id = id
+                piece.optJSONObject("extra_content")?.let { call.extra = it }
                 val function = piece.optJSONObject("function") ?: continue
                 function.string("name")?.let { if (it.isNotEmpty()) call.name = it }
                 val arguments = function.string("arguments").orEmpty()
