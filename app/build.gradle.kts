@@ -18,6 +18,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
     if (keystore.exists()) {
         val key = Properties().apply { keystore.inputStream().use(::load) }
         val release = signingConfigs.create("release") {
