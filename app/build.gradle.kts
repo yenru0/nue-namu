@@ -1,8 +1,12 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+val keystore = File(System.getProperty("user.home"), "keystore/nue-namu.properties")
 
 android {
     namespace = "yenru0.yrkaier.nue.namu"
@@ -13,6 +17,16 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+    }
+    if (keystore.exists()) {
+        val key = Properties().apply { keystore.inputStream().use(::load) }
+        val release = signingConfigs.create("release") {
+            storeFile = keystore.resolveSibling(key.getProperty("storeFile"))
+            storePassword = key.getProperty("password")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("password")
+        }
+        buildTypes.getByName("release").signingConfig = release
     }
     buildFeatures {
         compose = true

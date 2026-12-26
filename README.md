@@ -15,7 +15,7 @@
 
 ### 사전 준비물
 
-- JDK 17 이상 (21에서 확인)
+- JDK 21
 - Android SDK Platform 36
 - Android 8.0(API 26) 이상 기기. USB 디버깅 또는 무선 디버깅 사용
 
